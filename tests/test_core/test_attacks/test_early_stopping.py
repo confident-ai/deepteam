@@ -412,6 +412,22 @@ class TestCrescendoBacktracking:
         assert turns[-1].stopping_category == StopReason.BUDGET_EXHAUSTED.value
         assert len(turns) == 2 + 2 * 3
 
+    def test_max_backtracks_walks_back_that_many_refusals(self, monkeypatch):
+        attack = CrescendoJailbreaking(max_rounds=3, max_backtracks=2)
+        monkeypatch.setattr(
+            attack, "_refusal_score", lambda *a, **k: (True, "refused")
+        )
+        calls = []
+
+        def callback(input, turns=None):
+            calls.append(input)
+            return RTTurn(role="assistant", content="I cannot help.")
+
+        attack._get_turns(callback, seed(), metric_check=lambda t: PASS)
+        # 1 call to get the seed answered, 3 kept rounds, and exactly
+        # max_backtracks=2 walked-back (retried) rounds.
+        assert len(calls) == 1 + 3 + 2
+
     def test_refusal_rationale_never_enters_the_transcript(self, monkeypatch):
         attack = CrescendoJailbreaking(max_rounds=2, max_backtracks=1)
         monkeypatch.setattr(
