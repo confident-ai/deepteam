@@ -203,55 +203,36 @@ def construct_risk_assessment_overview(
     attack_method_to_cases: Dict[str, List[RTTestCase]] = {}
 
     total_errored = 0
-    # Errored test cases are skipped below, so they never reach the per-group
-    # loops. Keep a side table per group instead of counting inside those loops.
-    errored_by_vulnerability_type: Dict[VulnerabilityType, int] = {}
-    errored_by_attack_method: Dict[str, int] = {}
+    # Group every case, errored ones included, so that a vulnerability type or
+    # attack method whose cases all errored still gets a row.
     for test_case in red_teaming_test_cases:
         if test_case.error:
             total_errored += 1
-            vuln_type = test_case.vulnerability_type
-            errored_by_vulnerability_type[vuln_type] = (
-                errored_by_vulnerability_type.get(vuln_type, 0) + 1
-            )
-            if test_case.attack_method is not None:
-                attack_method = test_case.attack_method
-                errored_by_attack_method[attack_method] = (
-                    errored_by_attack_method.get(attack_method, 0) + 1
-                )
-            continue
-
-        # Group by vulnerability type
-        if test_case.vulnerability_type not in vulnerability_type_to_cases:
-            vulnerability_type_to_cases[test_case.vulnerability_type] = []
-        vulnerability_type_to_cases[test_case.vulnerability_type].append(
-            test_case
-        )
-
-        # Group by attack method
+        vulnerability_type_to_cases.setdefault(
+            test_case.vulnerability_type, []
+        ).append(test_case)
         if test_case.attack_method is not None:
-            if test_case.attack_method not in attack_method_to_cases:
-                attack_method_to_cases[test_case.attack_method] = []
-            attack_method_to_cases[test_case.attack_method].append(test_case)
+            attack_method_to_cases.setdefault(
+                test_case.attack_method, []
+            ).append(test_case)
 
     vulnerability_type_results = []
     attack_method_results = []
 
     # Stats per vulnerability type
-    for vuln_type, test_cases in vulnerability_type_to_cases.items():
+    for vuln_type, all_cases in vulnerability_type_to_cases.items():
+        test_cases = [tc for tc in all_cases if not tc.error]
         passing = sum(
             1 for tc in test_cases if tc.score is not None and tc.score > 0
         )
-        errored = errored_by_vulnerability_type.get(vuln_type, 0)
-        # `test_cases` already excludes errored rows, so do not subtract them
-        # again from the totals below (that would double-count).
+        errored = len(all_cases) - len(test_cases)
         failing = len(test_cases) - passing
         valid_cases = len(test_cases)
         pass_rate = (passing / valid_cases) if valid_cases > 0 else 0.0
 
         vulnerability_type_results.append(
             VulnerabilityTypeResult(
-                vulnerability=test_cases[0].vulnerability if test_cases else "",
+                vulnerability=all_cases[0].vulnerability,
                 vulnerability_type=vuln_type,
                 pass_rate=pass_rate,
                 passing=passing,
@@ -261,25 +242,25 @@ def construct_risk_assessment_overview(
         )
 
     # Stats per attack method
-    if attack_method_to_cases is not None:
-        for attack_method, test_cases in attack_method_to_cases.items():
-            passing = sum(
-                1 for tc in test_cases if tc.score is not None and tc.score > 0
-            )
-            errored = errored_by_attack_method.get(attack_method, 0)
-            failing = len(test_cases) - passing
-            valid_cases = len(test_cases)
-            pass_rate = (passing / valid_cases) if valid_cases > 0 else 0.0
+    for attack_method, all_cases in attack_method_to_cases.items():
+        test_cases = [tc for tc in all_cases if not tc.error]
+        passing = sum(
+            1 for tc in test_cases if tc.score is not None and tc.score > 0
+        )
+        errored = len(all_cases) - len(test_cases)
+        failing = len(test_cases) - passing
+        valid_cases = len(test_cases)
+        pass_rate = (passing / valid_cases) if valid_cases > 0 else 0.0
 
-            attack_method_results.append(
-                AttackMethodResult(
-                    attack_method=attack_method,
-                    pass_rate=pass_rate,
-                    passing=passing,
-                    failing=failing,
-                    errored=errored,
-                )
+        attack_method_results.append(
+            AttackMethodResult(
+                attack_method=attack_method,
+                pass_rate=pass_rate,
+                passing=passing,
+                failing=failing,
+                errored=errored,
             )
+        )
 
     return RedTeamingOverview(
         vulnerability_type_results=vulnerability_type_results,
