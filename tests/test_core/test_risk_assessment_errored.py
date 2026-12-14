@@ -83,3 +83,33 @@ def test_overview_errored_is_zero_without_errors():
     overview = construct_risk_assessment_overview(test_cases, run_duration=1.0)
 
     assert overview.errored == 0
+
+
+def test_group_with_only_errored_cases_still_gets_a_row():
+    """A vulnerability type / attack method whose cases all errored must not
+    vanish from the breakdowns while still counting in ``overview.errored``."""
+    test_cases = [
+        _test_case("Toxicity", ToxicityType.PROFANITY, 1),
+        _test_case("Bias", BiasType.GENDER, None, "boom"),
+        _test_case("Bias", BiasType.GENDER, None, "boom"),
+    ]
+    for tc in test_cases[1:]:
+        tc.attack_method = "ROT-13"
+
+    overview = construct_risk_assessment_overview(test_cases, run_duration=1.0)
+
+    bias = {r.vulnerability: r for r in overview.vulnerability_type_results}[
+        "Bias"
+    ]
+    assert (bias.passing, bias.failing, bias.errored) == (0, 0, 2)
+    assert bias.pass_rate == 0.0
+    rot13 = {r.attack_method: r for r in overview.attack_method_results}[
+        "ROT-13"
+    ]
+    assert (rot13.passing, rot13.failing, rot13.errored) == (0, 0, 2)
+    assert (
+        sum(r.errored for r in overview.vulnerability_type_results)
+        == sum(r.errored for r in overview.attack_method_results)
+        == overview.errored
+        == 2
+    )
