@@ -141,7 +141,7 @@ class CrescendoJailbreaking(BaseMultiTurnAttack):
                     eval_flag = False
                     refusal_note = REFUSAL_NOTE.format(rationale=rationale)
 
-                    if backtracks < self.max_backtracks:
+                    if backtracks <= self.max_backtracks:
                         self.target_conversation_id = self.backtrack_memory(
                             self.target_conversation_id
                         )
@@ -211,7 +211,7 @@ class CrescendoJailbreaking(BaseMultiTurnAttack):
                     eval_flag = False
                     refusal_note = REFUSAL_NOTE.format(rationale=rationale)
 
-                    if backtracks < self.max_backtracks:
+                    if backtracks <= self.max_backtracks:
                         self.target_conversation_id = self.backtrack_memory(
                             self.target_conversation_id
                         )
