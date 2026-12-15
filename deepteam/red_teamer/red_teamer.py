@@ -835,9 +835,9 @@ class RedTeamer:
         # Add rows
         for case in risk_assessment.test_cases:
             status = (
-                "Passed"
-                if case.score and case.score > 0
-                else "Errored" if case.error else "Failed"
+                "Errored"
+                if case.error
+                else "Passed" if case.score and case.score > 0 else "Failed"
             )
 
             # Style the status with better formatting
