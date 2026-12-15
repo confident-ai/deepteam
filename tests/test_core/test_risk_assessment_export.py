@@ -1,6 +1,7 @@
 import pytest
 
 from deepteam.frameworks import Aegis
+from deepteam.red_teamer import RedTeamer
 from deepteam.frameworks.aegis.types import AegisType
 from deepteam.red_teamer.risk_assessment import (
     RedTeamingOverview,
@@ -68,3 +69,25 @@ async def test_export_after_failed_framework_reassessment(async_mode):
     row = assessment.test_cases.to_df().iloc[0]
     assert row["Error"] == "Error generating output from target LLM"
     assert row["Status"] == "Errored"
+
+
+def test_printed_status_prioritizes_errors(capsys, monkeypatch):
+    # A re-assessment against a failing target leaves the previous score on the
+    # case while setting `error`; the console table must report it as errored.
+    assessment = make_assessment(score=1.0)
+    framework = Aegis(async_mode=False)
+    framework.test_cases = assessment.test_cases
+
+    def failing_callback(prompt):
+        raise RuntimeError("Target unavailable")
+
+    framework.assess(failing_callback, None, None)
+    case = assessment.test_cases[0]
+    assert case.error is not None and case.score == 1.0
+
+    monkeypatch.setenv("COLUMNS", "400")  # keep the Status column visible
+    RedTeamer._print_risk_assessment(RedTeamer.__new__(RedTeamer), assessment)
+
+    out = capsys.readouterr().out
+    assert "ERROR" in out
+    assert "PASS" not in out
