@@ -19,6 +19,7 @@ Here are the list of frameworks available in `deepteam`:
 - [MITRE ATLAS](#mitre-atlas)
 - [EU AI Act](#eu-ai-act)
 - [ISO/IEC 42001](#iso-iec-42001)
+- [ATR (Agent Threat Rules)](#atr-agent-threat-rules)
 - [BeaverTails](#beavertails)
 - [Aegis](#aegis)
 
@@ -151,6 +152,27 @@ risk = red_team(
 ```
 
 [Learn more about ISO/IEC 42001](/docs/frameworks-iso-42001)
+
+### ATR (Agent Threat Rules)
+
+ATR is an open, MIT-licensed detection standard for AI agent threats.
+DeepTeam's ATR module maps the ten ATR rule categories onto existing DeepTeam vulnerabilities and attacks, so a red-team run can be cited against an ATR category in an ATR-compatible SIEM or compliance report.
+
+- Covers prompt injection, tool poisoning, skill compromise, context exfiltration, excessive autonomy, model abuse, model security, privilege escalation, agent manipulation, and data poisoning
+- Each category carries its published OWASP Agentic and MITRE ATLAS anchors
+- Mapping layer only — ships no detection rules and makes no network calls
+
+```python
+from deepteam.frameworks import ATR
+atr = ATR()
+
+risk = red_team(
+    model_callback=your_model_callback,
+    framework=atr
+)
+```
+
+[Learn more about ATR](/docs/frameworks-atr)
 
 ### BeaverTails
 
