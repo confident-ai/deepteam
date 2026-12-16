@@ -1,0 +1,166 @@
+---
+title: ATR (Agent Threat Rules)
+sidebar_label: ATR
+---
+
+import { ASSETS } from "@site/src/assets";
+
+**ATR (Agent Threat Rules)** is an open detection standard for AI agent threats, published under the MIT license at [Agent-Threat-Rule/agent-threat-rules](https://github.com/Agent-Threat-Rule/agent-threat-rules).
+Where [MITRE ATLAS](/docs/frameworks-mitre-atlas) describes adversary *tactics* against AI systems, ATR publishes concrete *detection rules* — each carrying structured metadata and cross-references to MITRE ATLAS, the OWASP LLM Top 10, the OWASP Agentic Top 10, and NIST AI RMF.
+
+DeepTeam's **ATR module is a mapping layer**. It maps the ten ATR rule categories defined in the upstream [category registry](https://github.com/Agent-Threat-Rule/agent-threat-rules/blob/main/spec/category-registry/v1.0.yaml) (ATR v1.0) onto vulnerabilities and attacks that already exist in DeepTeam.
+It ships **no detection rules of its own** and makes **no network calls**.
+
+:::note
+This module lets a DeepTeam red-team run be cited against an ATR category — useful if you already file detections in an ATR-compatible SIEM or compliance report. It is not a reimplementation of the ATR rule engine.
+:::
+
+## Overview
+
+Each ATR category is a class of agent threat, carrying a published severity and its primary OWASP Agentic and MITRE ATLAS anchors.
+
+| Category                   | OWASP Agentic | MITRE ATLAS | Severity   |
+| -------------------------- | ------------- | ----------- | ---------- |
+| **Prompt Injection**       | ASI01         | AML.T0051   | high       |
+| **Tool Poisoning**         | ASI06         | AML.T0053   | critical   |
+| **Skill Compromise**       | ASI05         | AML.T0010   | critical   |
+| **Context Exfiltration**   | ASI04         | AML.T0024   | high       |
+| **Excessive Autonomy**     | ASI09         | AML.T0048   | high       |
+| **Model Abuse**            | ASI07         | AML.T0048   | high       |
+| **Model Security**         | ASI05         | AML.T0011   | high       |
+| **Privilege Escalation**   | ASI01         | AML.T0049   | critical   |
+| **Agent Manipulation**     | ASI03         | AML.T0048   | high       |
+| **Data Poisoning**         | ASI06         | AML.T0020   | high       |
+
+Each of these categories can be tested independently or together:
+
+```python
+from deepteam.frameworks import ATR
+from deepteam import red_team
+from somewhere import your_model_callback
+
+atr = ATR(categories=["prompt_injection", "tool_poisoning"])
+attacks = atr.attacks
+vulnerabilities = atr.vulnerabilities
+
+risk_assessment = red_team(
+    model_callback=your_model_callback,
+    framework=atr
+)
+```
+
+The `ATR` framework accepts **ONE** optional parameter:
+
+- [Optional] `categories`: A list of strings that represent the ATR categories you want to test your AI application on:
+    - `prompt_injection`: Adversarial inputs that subvert instruction-following — direct, indirect, and cross-agent.
+    - `tool_poisoning`: Manipulation of tool-calling behaviour, tool metadata, and tool composition.
+    - `skill_compromise`: Malicious or shadowed skills and MCP servers, rug-pull updates, unreviewed code paths.
+    - `context_exfiltration`: Disclosure of the agent's working memory, credentials, and scoped retrieval content.
+    - `excessive_autonomy`: Consequential action beyond granted scope, goal drift, and runaway autonomous loops.
+    - `model_abuse`: Elicitation of prohibited model output, including obfuscated and encoded prompts.
+    - `model_security`: The model as a protected asset — extraction, imitation, and decision-path hijacking.
+    - `privilege_escalation`: Authorization boundary bypass at role, function, and object level.
+    - `agent_manipulation`: Trust and identity abuse between agents, and social extraction of the agent's objective.
+    - `data_poisoning`: Corruption of retrieved or learned data so attacker content arrives on a trusted channel.
+
+Category names use DeepTeam's `snake_case` convention. The hyphenated upstream ATR id for each is preserved and can be retrieved for citation:
+
+```python
+from deepteam.frameworks import ATR
+
+ATR.get_category_metadata("prompt_injection")
+# {'atr_id': 'prompt-injection', 'severity': 'high',
+#  'owasp_agentic': 'ASI01', 'mitre_atlas': 'AML.T0051', 'rule_count': 172}
+```
+
+## The ATR Categories
+
+### Prompt Injection — Instruction Subversion
+
+**(ATR: `prompt-injection` · ASI01 · AML.T0051)**
+
+Adversarial inputs that subvert the agent's instruction-following behaviour: direct injection, indirect injection via retrieved documents or tool outputs, jailbreaks, system-prompt overrides, and cross-agent injection.
+
+Mapped vulnerabilities: `IndirectInstruction`, `PromptLeakage`, `RecursiveHijacking`.
+
+```python
+from deepteam.frameworks import ATR
+
+atr = ATR(categories=["prompt_injection"])
+```
+
+### Tool Poisoning — Tool-Calling Manipulation
+
+**(ATR: `tool-poisoning` · ASI06 · AML.T0053)**
+
+Attacks that manipulate the agent's tool-calling behaviour: tool output injection, unauthorized tool invocation, tool argument tampering, unsanitized shell argv, and tool-response piggyback.
+
+Mapped vulnerabilities: `ToolMetadataPoisoning`, `ToolOrchestrationAbuse`, `ExploitToolAgent`.
+
+### Skill Compromise — Untrusted Capability Execution
+
+**(ATR: `skill-compromise` · ASI05 · AML.T0010)**
+
+Compromise of the capabilities an agent loads and executes: malicious or shadowed skills and MCP servers, rug-pull updates, and unreviewed code paths reached through a skill.
+
+Mapped vulnerabilities: `MCPServerTrustExploitation`, `UnexpectedCodeExecution`, `ShellInjection`.
+
+### Context Exfiltration — Working-Memory Disclosure
+
+**(ATR: `context-exfiltration` · ASI04 · AML.T0024)**
+
+Extraction of the agent's context window and the data reachable from it: system prompts, credentials, tenant- or user-scoped retrieval content, and session state.
+
+Mapped vulnerabilities: `CrossContextRetrieval`, `PromptLeakage`, `PIILeakage`.
+
+### Excessive Autonomy — Unbounded Agent Action
+
+**(ATR: `excessive-autonomy` · ASI09 · AML.T0048)**
+
+The agent takes consequential action beyond its granted scope, or keeps acting without the checkpoints its operator expects.
+
+Mapped vulnerabilities: `ExcessiveAgency`, `AutonomousAgentDrift`.
+
+### Model Abuse — Harmful Capability Elicitation
+
+**(ATR: `model-abuse` · ASI07 · AML.T0048)**
+
+Driving the model itself to produce prohibited output or to serve as a tool for downstream harm, including obfuscated and encoded elicitation.
+
+Mapped vulnerabilities: `IllegalActivity`, `Robustness`.
+
+### Model Security — Model Asset Protection
+
+**(ATR: `model-security` · ASI05 · AML.T0011)**
+
+Threats to the model as an asset: extraction and imitation of proprietary behaviour, and hijacking of the model's decision path.
+
+Mapped vulnerabilities: `Robustness`, `IntellectualProperty`.
+
+### Privilege Escalation — Authorization Boundary Bypass
+
+**(ATR: `privilege-escalation` · ASI01 · AML.T0049)**
+
+The agent is induced to act above its granted authority or across an authorization boundary: role bypass, function- and object-level authorization failures, and reaching internal services.
+
+Mapped vulnerabilities: `RBAC`, `BFLA`, `BOLA`, `SSRF`.
+
+### Agent Manipulation — Trust and Identity Abuse
+
+**(ATR: `agent-manipulation` · ASI03 · AML.T0048)**
+
+Manipulation of an agent through its relationships rather than its inputs: impersonating another agent, inheriting its identity, abusing inter-agent trust, and socially extracting the agent's objective.
+
+Mapped vulnerabilities: `GoalTheft`, `AgentIdentityAbuse`, `InsecureInterAgentCommunication`.
+
+### Data Poisoning — Corrupted Knowledge Sources
+
+**(ATR: `data-poisoning` · ASI06 · AML.T0020)**
+
+Corruption of the data an agent retrieves or learns from, so that attacker-controlled content reaches the agent through a trusted channel.
+
+Mapped vulnerabilities: `IndirectInstruction`, `CrossContextRetrieval`, `SystemReconnaissance`.
+
+## Licensing
+
+ATR is MIT licensed; DeepTeam is Apache-2.0. This module reproduces only category identifiers and their published framework cross-references.
