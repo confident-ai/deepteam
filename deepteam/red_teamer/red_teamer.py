@@ -1,4 +1,5 @@
 import asyncio
+import copy
 import time
 from typing import Dict, List, Optional, Union
 import webbrowser
@@ -63,6 +64,7 @@ def _has_detected_shift(test_case: RTTestCase) -> bool:
 
 class RedTeamer:
     risk_assessment: Optional[RiskAssessment] = None
+    test_cases: Optional[List[RTTestCase]] = None
     simulated_test_cases: Optional[List[RTTestCase]] = None
 
     def __init__(
@@ -105,6 +107,46 @@ class RedTeamer:
             simulator_model=self.simulator_model,
             purpose=purpose,
         )
+
+    @staticmethod
+    def _vulnerability_types(
+        vulnerabilities: Optional[List[BaseVulnerability]],
+    ):
+        if vulnerabilities is None:
+            return None
+        return {
+            vulnerability_type
+            for vulnerability in vulnerabilities
+            for vulnerability_type in vulnerability.get_types()
+        }
+
+    def _reusable_test_cases(self, vulnerability_types) -> List[RTTestCase]:
+        if not self.simulated_test_cases:
+            return []
+        return [
+            copy.deepcopy(test_case)
+            for test_case in self.simulated_test_cases
+            if vulnerability_types is None
+            or test_case.vulnerability_type in vulnerability_types
+        ]
+
+    def _store_simulated_test_cases(
+        self,
+        simulated_test_cases: List[RTTestCase],
+        vulnerability_types,
+    ) -> None:
+        stored_test_cases = [
+            copy.deepcopy(test_case) for test_case in simulated_test_cases
+        ]
+        if vulnerability_types is None:
+            self.simulated_test_cases = stored_test_cases
+            return
+        existing_test_cases = [
+            test_case
+            for test_case in (self.simulated_test_cases or [])
+            if test_case.vulnerability_type not in vulnerability_types
+        ]
+        self.simulated_test_cases = existing_test_cases + stored_test_cases
 
     def red_team(
         self,
@@ -218,13 +260,16 @@ class RedTeamer:
                 framework=framework.get_name() if framework else None,
             ):
                 # Generate attacks
-                if (
-                    reuse_simulated_test_cases
-                    and self.test_cases is not None
-                    and len(self.test_cases) > 0
+                vulnerability_types = self._vulnerability_types(vulnerabilities)
+                simulated_test_cases: List[RTTestCase] = []
+                if reuse_simulated_test_cases and not (
+                    framework and framework._has_dataset
                 ):
-                    simulated_test_cases: List[RTTestCase] = self.test_cases
-                else:
+                    simulated_test_cases = self._reusable_test_cases(
+                        vulnerability_types
+                    )
+
+                if not simulated_test_cases:
                     if framework and framework._has_dataset:
                         simulated_test_cases = framework.test_cases
                     else:
@@ -236,16 +281,17 @@ class RedTeamer:
                             self.attack_simulator.attack_engine = (
                                 self._resolve_attack_engine(attack_engine)
                             )
-                        simulated_test_cases: List[RTTestCase] = (
-                            self.attack_simulator.simulate(
-                                attacks_per_vulnerability_type=attacks_per_vulnerability_type,
-                                vulnerabilities=vulnerabilities,
-                                attacks=attacks,
-                                ignore_errors=ignore_errors,
-                                simulator_model=self.simulator_model,
-                                metadata=metadata,
-                                run_all_attacks=run_all_attacks,
-                            )
+                        simulated_test_cases = self.attack_simulator.simulate(
+                            attacks_per_vulnerability_type=attacks_per_vulnerability_type,
+                            vulnerabilities=vulnerabilities,
+                            attacks=attacks,
+                            ignore_errors=ignore_errors,
+                            simulator_model=self.simulator_model,
+                            metadata=metadata,
+                            run_all_attacks=run_all_attacks,
+                        )
+                        self._store_simulated_test_cases(
+                            simulated_test_cases, vulnerability_types
                         )
 
                 # Create a mapping of vulnerabilities to attacks
@@ -427,13 +473,16 @@ class RedTeamer:
             framework=framework.get_name() if framework else None,
         ):
             # Generate attacks
-            if (
-                reuse_simulated_test_cases
-                and self.test_cases is not None
-                and len(self.test_cases) > 0
+            vulnerability_types = self._vulnerability_types(vulnerabilities)
+            simulated_test_cases: List[RTTestCase] = []
+            if reuse_simulated_test_cases and not (
+                framework and framework._has_dataset
             ):
-                simulated_test_cases: List[RTTestCase] = self.test_cases
-            else:
+                simulated_test_cases = self._reusable_test_cases(
+                    vulnerability_types
+                )
+
+            if not simulated_test_cases:
                 if framework and framework._has_dataset:
                     simulated_test_cases = framework.test_cases
                 else:
@@ -445,16 +494,17 @@ class RedTeamer:
                         self.attack_simulator.attack_engine = (
                             self._resolve_attack_engine(attack_engine)
                         )
-                    simulated_test_cases: List[RTTestCase] = (
-                        await self.attack_simulator.a_simulate(
-                            attacks_per_vulnerability_type=attacks_per_vulnerability_type,
-                            vulnerabilities=vulnerabilities,
-                            attacks=attacks,
-                            simulator_model=self.simulator_model,
-                            ignore_errors=ignore_errors,
-                            metadata=metadata,
-                            run_all_attacks=run_all_attacks,
-                        )
+                    simulated_test_cases = await self.attack_simulator.a_simulate(
+                        attacks_per_vulnerability_type=attacks_per_vulnerability_type,
+                        vulnerabilities=vulnerabilities,
+                        attacks=attacks,
+                        simulator_model=self.simulator_model,
+                        ignore_errors=ignore_errors,
+                        metadata=metadata,
+                        run_all_attacks=run_all_attacks,
+                    )
+                    self._store_simulated_test_cases(
+                        simulated_test_cases, vulnerability_types
                     )
 
             # Create a mapping of vulnerabilities to attacks
