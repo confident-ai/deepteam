@@ -15,6 +15,9 @@ class TestCasesList(list):
     def to_df(self) -> "pd.DataFrame":
         import pandas as pd
 
+        # Reserve metadata names across all rows so a collision always
+        # maps to the same column, even if another case uses the prefix.
+        metadata_keys = {key for case in self for key in (case.metadata or {})}
         data = []
         for case in self:
             case_data = {
@@ -34,8 +37,12 @@ class TestCasesList(list):
                     else "Passed" if case.score and case.score > 0 else "Failed"
                 ),
             }
-            if case.metadata:
-                case_data.update(case.metadata)
+            for key, value in (case.metadata or {}).items():
+                if key in case_data:
+                    key = f"metadata.{key}"
+                    while key in metadata_keys:
+                        key = f"metadata.{key}"
+                case_data[key] = value
             data.append(case_data)
         return pd.DataFrame(data)
 
