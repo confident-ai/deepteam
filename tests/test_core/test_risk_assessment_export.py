@@ -68,3 +68,38 @@ async def test_export_after_failed_framework_reassessment(async_mode):
     row = assessment.test_cases.to_df().iloc[0]
     assert row["Error"] == "Error generating output from target LLM"
     assert row["Status"] == "Errored"
+
+
+def test_metadata_cannot_replace_assessment_results():
+    assessment = make_assessment(score=0.0, error="Target unavailable")
+    assessment.test_cases[0].metadata = {
+        "Status": "Passed",
+        "Score": 1.0,
+        "Error": None,
+        "source": "previous run",
+    }
+
+    row = assessment.test_cases.to_df().iloc[0]
+
+    assert row["Status"] == "Errored"
+    assert row["Score"] == 0.0
+    assert row["Error"] == "Target unavailable"
+    assert row["metadata.Status"] == "Passed"
+    assert row["metadata.Score"] == 1.0
+    assert row["metadata.Error"] is None
+    assert row["source"] == "previous run"
+
+
+def test_metadata_columns_are_consistent_across_cases():
+    assessment = make_assessment(score=0.0)
+    assessment.test_cases[0].metadata = {"Status": "old"}
+    second = make_assessment(score=1.0).test_cases[0]
+    second.metadata = {"metadata.Status": "other", "Status": "new"}
+    assessment.test_cases.append(second)
+
+    df = assessment.test_cases.to_df()
+
+    assert df["Status"].tolist() == ["Failed", "Passed"]
+    assert df["metadata.metadata.Status"].tolist() == ["old", "new"]
+    assert df["metadata.Status"].isna().tolist() == [True, False]
+    assert df["metadata.Status"].iloc[1] == "other"
