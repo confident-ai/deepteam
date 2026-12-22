@@ -119,6 +119,25 @@ class ConfigRunResult:
     file_path: Optional[str] = None
 
 
+def _normalize_name(name: str) -> str:
+    """Lookup key for a class name: case and separators are ignored.
+
+    ``"Goal Theft"``, ``"goal-theft"`` and ``"GoalTheft"`` all normalize to
+    ``"goaltheft"``, so configs may use the display name from the docs.
+    """
+    return "".join(ch for ch in str(name).lower() if ch.isalnum())
+
+
+def _lookup_class(name: str, class_map: dict):
+    if name in class_map:
+        return class_map[name]
+    normalized = _normalize_name(name)
+    for class_name, cls in class_map.items():
+        if _normalize_name(class_name) == normalized:
+            return cls
+    return None
+
+
 def _build_vulnerability(cfg: dict, custom: bool):
     name = cfg.get("name")
     if not name:
@@ -136,17 +155,21 @@ def _build_vulnerability(cfg: dict, custom: bool):
             custom_prompt=cfg.get("prompt"),
         )
 
-    cls = VULN_MAP.get(name)
+    cls = _lookup_class(name, VULN_MAP)
     if not cls:
         raise ValueError(f"Unknown vulnerability: {name}")
-    return cls(types=cfg.get("types"))
+    kwargs = {}
+    if cfg.get("types") is not None:
+        # Omitted types fall back to the vulnerability's own defaults.
+        kwargs["types"] = cfg["types"]
+    return cls(**kwargs)
 
 
 def _build_attack(cfg: dict):
     name = cfg.get("name")
     if not name:
         raise ValueError("Attack entry missing 'name'")
-    cls = ATTACK_MAP.get(name)
+    cls = _lookup_class(name, ATTACK_MAP)
     if not cls:
         raise ValueError(f"Unknown attack: {name}")
     kwargs = {}
@@ -166,7 +189,7 @@ def _build_attack(cfg: dict):
         turn_level_attacks = cfg["turn_level_attacks"]
         attacks_objects = []
         for attack_name in turn_level_attacks:
-            attack_cls = ATTACK_MAP.get(attack_name)
+            attack_cls = _lookup_class(attack_name, ATTACK_MAP)
             if not attack_cls:
                 raise ValueError(f"Unknown attack: {attack_name}")
             attacks_objects.append(attack_cls())
