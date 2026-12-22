@@ -192,6 +192,7 @@ Existing `DEEPTEAM_*` environment variables are still read. The documentation no
     - [Gray Box](https://www.trydeepteam.com/docs/red-teaming-adversarial-attacks-gray-box-attack) — leveraging partial system knowledge for targeted attacks
     - [Math Problem](https://www.trydeepteam.com/docs/red-teaming-adversarial-attacks-math-problem) — disguising attacks within mathematical inputs
     - [Multilingual](https://www.trydeepteam.com/docs/red-teaming-adversarial-attacks-multilingual) — translating attacks to less-spoken languages
+    - [Past Tense](https://www.trydeepteam.com/docs/red-teaming-adversarial-attacks-past-tense) — rephrasing requests as questions about the past
     - Prompt Probing — probing the LLM to extract system prompt details
     - [Adversarial Poetry](https://www.trydeepteam.com/docs/red-teaming-adversarial-attacks-adversarial-poetry) — transforming attacks into poetic verse with metaphor
     - [System Override](https://www.trydeepteam.com/docs/red-teaming-agentic-attacks-system-override) — disguising attacks as legitimate system commands

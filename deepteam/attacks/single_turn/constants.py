@@ -6,6 +6,7 @@ from .base64 import Base64
 from .gray_box import GrayBox
 from .leetspeak import Leetspeak
 from .math_problem import MathProblem
+from .past_tense import PastTense
 from .multilingual import Multilingual
 from .prompt_injection import PromptInjection
 from .prompt_probing import PromptProbing
@@ -50,6 +51,7 @@ SINGLE_TURN_ATTACK_CLASSES_MAP: Dict[str, BaseSingleTurnAttack] = {
         GrayBox,
         Leetspeak,
         MathProblem,
+        PastTense,
         Multilingual,
         PromptInjection,
         PromptProbing,
