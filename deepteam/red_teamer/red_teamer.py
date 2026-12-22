@@ -16,7 +16,6 @@ from deepeval.dataset.golden import Golden
 from deepteam.confident.api import Api, Endpoints
 from deepteam.red_teamer.api import map_risk_assessment_to_api
 from deepteam.test_case import RTTestCase, RTTurn
-from deepeval.utils import get_or_create_event_loop
 
 from deepteam.frameworks.frameworks import RedTeamingFramework
 from deepteam.frameworks.risk_category import RiskCategory
@@ -27,6 +26,7 @@ from deepteam.utils import (
     create_progress,
     add_pbar,
     update_pbar,
+    run_coroutine_sync,
 )
 from deepteam.red_teamer.utils import (
     resolve_model_callback,
@@ -148,8 +148,7 @@ class RedTeamer:
                 model_callback=model_callback,
                 async_mode=self.async_mode,
             )
-            loop = get_or_create_event_loop()
-            return loop.run_until_complete(
+            return run_coroutine_sync(
                 self.a_red_team(
                     model_callback=model_callback,
                     attacks_per_vulnerability_type=attacks_per_vulnerability_type,
