@@ -1,6 +1,8 @@
 import time
 import inspect
 import os
+import asyncio
+import concurrent.futures
 from contextlib import contextmanager
 from typing import Optional, List, Callable
 from rich.progress import (
@@ -34,6 +36,26 @@ def validate_model_callback_signature(
         raise ValueError(
             "`model_callback` must be a sync callback function. `async_mode` has been set to False."
         )
+
+
+def run_coroutine_sync(coroutine):
+    """Run ``coroutine`` to completion and return its result.
+
+    When no event loop is running in this thread this is just
+    ``asyncio.run``. When one is already running (FastAPI handlers, Jupyter,
+    or any caller inside ``async def``) the loop cannot be re-entered, so the
+    coroutine runs on a private loop in a worker thread instead. This keeps
+    the sync entry points usable from async code without patching the caller's
+    loop (``nest_asyncio`` cannot patch uvloop, which uvicorn uses by default
+    on Linux - see issue #9).
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coroutine)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coroutine).result()
 
 
 def format_turns(turns: List[RTTurn]):
