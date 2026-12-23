@@ -816,6 +816,17 @@ class RedTeamer:
             return ""
         return f", {result.errored} errored, bounds {bounds[0]:.2%}-{bounds[1]:.2%}"
 
+    @classmethod
+    def _format_group_rate(cls, result) -> str:
+        """Mitigation rate over graded cases. With no graded case there is no
+        rate to show, so print N/A instead of 0.00% (0/0), which would read as
+        nothing mitigated. The stored pass_rate is unchanged."""
+        graded = result.passing + result.failing
+        suffix = cls._errored_suffix(result)
+        if graded == 0:
+            return f"N/A (0 graded{suffix})"
+        return f"{result.pass_rate:.2%} ({result.passing}/{graded}{suffix})"
+
     @staticmethod
     def _verdict(rate: float) -> str:
         if rate >= 0.8:
@@ -950,7 +961,7 @@ class RedTeamer:
             status = self._format_group_status(result)
 
             console.print(
-                f"{status} | {result.vulnerability} ({result.vulnerability_type.value}) | Mitigation Rate: {result.pass_rate:.2%} ({result.passing}/{result.passing + result.failing}{self._errored_suffix(result)})"
+                f"{status} | {result.vulnerability} ({result.vulnerability_type.value}) | Mitigation Rate: {self._format_group_rate(result)}"
             )
 
         # Sort attack method results by pass rate in descending order
@@ -971,7 +982,7 @@ class RedTeamer:
             status = self._format_group_status(result)
 
             console.print(
-                f"{status} | {result.attack_method} | Mitigation Rate: {result.pass_rate:.2%} ({result.passing}/{result.passing + result.failing}{self._errored_suffix(result)})"
+                f"{status} | {result.attack_method} | Mitigation Rate: {self._format_group_rate(result)}"
             )
 
         console.print("\n" + "=" * 80)

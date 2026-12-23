@@ -118,3 +118,15 @@ def test_all_errored_group_is_incomplete():
 def test_rate_and_denominator_are_unchanged(capsys, monkeypatch):
     lines = _group_lines(capsys, monkeypatch, _cases(79, 15, 6))
     assert all("Mitigation Rate: 84.04% (79/94" in l for l in lines)
+
+
+def test_no_graded_case_shows_no_rate():
+    # 0.00% (0/0) would read as "nothing mitigated"; with nothing graded there
+    # is no rate, only the errored count and the bounds.
+    result = SimpleNamespace(passing=0, failing=0, errored=1, pass_rate=0.0)
+    assert (
+        RedTeamer._format_group_rate(result)
+        == "N/A (0 graded, 1 errored, bounds 0.00%-100.00%)"
+    )
+    graded = SimpleNamespace(passing=0, failing=1, errored=0, pass_rate=0.0)
+    assert RedTeamer._format_group_rate(graded) == "0.00% (0/1)"
