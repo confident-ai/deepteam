@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Union, Optional
 import importlib.util
+import inspect
 import sys
 import os
 
@@ -48,6 +49,12 @@ def _load_custom_model_from_file(
     return model_class()
 
 
+def _init_kwarg(model_class: type, name: str, legacy_name: str) -> str:
+    """Pick the keyword the installed deepeval version accepts."""
+    params = inspect.signature(model_class.__init__).parameters
+    return name if name in params else legacy_name
+
+
 def load_model(spec: Union[str, Dict[str, Any], None]) -> DeepEvalBaseLLM:
     """Construct a DeepEval model instance from a YAML spec or string."""
     if spec is None or isinstance(spec, str):
@@ -63,11 +70,17 @@ def load_model(spec: Union[str, Dict[str, Any], None]) -> DeepEvalBaseLLM:
         return GPTModel(model=model_name, temperature=temperature)
 
     if provider == "azure":
+        model_kwarg = _init_kwarg(AzureOpenAIModel, "model", "model_name")
+        version_kwarg = _init_kwarg(
+            AzureOpenAIModel, "api_version", "openai_api_version"
+        )
         return AzureOpenAIModel(
-            model_name=model_name,
+            **{
+                model_kwarg: model_name,
+                version_kwarg: spec.get("openai_api_version"),
+            },
             deployment_name=spec.get("deployment_name"),
             azure_openai_api_key=spec.get("api_key"),
-            openai_api_version=spec.get("openai_api_version"),
             azure_endpoint=spec.get("endpoint") or spec.get("azure_endpoint"),
             temperature=temperature,
         )
@@ -81,22 +94,23 @@ def load_model(spec: Union[str, Dict[str, Any], None]) -> DeepEvalBaseLLM:
 
     if provider == "local":
         return LocalModel(
-            model_name=model_name,
+            model=model_name,
             base_url=spec.get("base_url"),
             api_key=spec.get("api_key"),
             temperature=temperature,
         )
 
     if provider == "gemini":
+        model_kwarg = _init_kwarg(GeminiModel, "model", "model_name")
         if spec.get("project") and spec.get("location"):
             return GeminiModel(
-                model_name=model_name,
+                **{model_kwarg: model_name},
                 project=spec.get("project"),
                 location=spec.get("location"),
                 temperature=temperature,
             )
         return GeminiModel(
-            model_name=model_name,
+            **{model_kwarg: model_name},
             api_key=spec.get("api_key"),
             temperature=temperature,
         )
