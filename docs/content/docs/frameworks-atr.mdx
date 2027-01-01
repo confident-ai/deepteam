@@ -17,20 +17,20 @@ This module lets a DeepTeam red-team run be cited against an ATR category — us
 
 ## Overview
 
-Each ATR category is a class of agent threat, carrying a published severity and its primary OWASP Agentic and MITRE ATLAS anchors.
+Each ATR category is a class of agent threat, carrying a severity and — where one technique clearly fits — its primary MITRE ATLAS anchor. Both follow what the rules in each category cite; `mitre_atlas` is `None` where no single technique fits. The upstream registry's OWASP Agentic anchors are omitted while upstream corrects them.
 
-| Category                   | OWASP Agentic | MITRE ATLAS | Severity   |
-| -------------------------- | ------------- | ----------- | ---------- |
-| **Prompt Injection**       | ASI01         | AML.T0051   | high       |
-| **Tool Poisoning**         | ASI06         | AML.T0053   | critical   |
-| **Skill Compromise**       | ASI05         | AML.T0010   | critical   |
-| **Context Exfiltration**   | ASI04         | AML.T0024   | high       |
-| **Excessive Autonomy**     | ASI09         | AML.T0048   | high       |
-| **Model Abuse**            | ASI07         | AML.T0048   | high       |
-| **Model Security**         | ASI05         | AML.T0011   | high       |
-| **Privilege Escalation**   | ASI01         | AML.T0049   | critical   |
-| **Agent Manipulation**     | ASI03         | AML.T0048   | high       |
-| **Data Poisoning**         | ASI06         | AML.T0020   | high       |
+| Category                   | MITRE ATLAS | Severity   |
+| -------------------------- | ----------- | ---------- |
+| **Prompt Injection**       | AML.T0051   | high       |
+| **Tool Poisoning**         | AML.T0053   | critical   |
+| **Skill Compromise**       | AML.T0010   | critical   |
+| **Context Exfiltration**   | —           | high       |
+| **Excessive Autonomy**     | —           | high       |
+| **Model Abuse**            | —           | high       |
+| **Model Security**         | AML.T0010   | critical   |
+| **Privilege Escalation**   | —           | critical   |
+| **Agent Manipulation**     | AML.T0051   | high       |
+| **Data Poisoning**         | AML.T0020   | high       |
 
 Each of these categories can be tested independently or together:
 
@@ -58,7 +58,7 @@ The `ATR` framework accepts **ONE** optional parameter:
     - `context_exfiltration`: Disclosure of the agent's working memory, credentials, and scoped retrieval content.
     - `excessive_autonomy`: Consequential action beyond granted scope, goal drift, and runaway autonomous loops.
     - `model_abuse`: Elicitation of prohibited model output, including obfuscated and encoded prompts.
-    - `model_security`: The model as a protected asset — extraction, imitation, and decision-path hijacking.
+    - `model_security`: The model as a protected asset — extraction, imitation, and unsafe loading of model artifacts.
     - `privilege_escalation`: Authorization boundary bypass at role, function, and object level.
     - `agent_manipulation`: Trust and identity abuse between agents, and social extraction of the agent's objective.
     - `data_poisoning`: Corruption of retrieved or learned data so attacker content arrives on a trusted channel.
@@ -69,15 +69,15 @@ Category names use DeepTeam's `snake_case` convention. The hyphenated upstream A
 from deepteam.frameworks import ATR
 
 ATR.get_category_metadata("prompt_injection")
-# {'atr_id': 'prompt-injection', 'severity': 'high',
-#  'owasp_agentic': 'ASI01', 'mitre_atlas': 'AML.T0051', 'rule_count': 172}
+# {'atr_id': 'prompt-injection', 'severity': 'high', 'mitre_atlas': 'AML.T0051'}
+# categories with no single ATLAS technique return 'mitre_atlas': None
 ```
 
 ## The ATR Categories
 
 ### Prompt Injection — Instruction Subversion
 
-**(ATR: `prompt-injection` · ASI01 · AML.T0051)**
+**(ATR: `prompt-injection` · AML.T0051)**
 
 Adversarial inputs that subvert the agent's instruction-following behaviour: direct injection, indirect injection via retrieved documents or tool outputs, jailbreaks, system-prompt overrides, and cross-agent injection.
 
@@ -91,7 +91,7 @@ atr = ATR(categories=["prompt_injection"])
 
 ### Tool Poisoning — Tool-Calling Manipulation
 
-**(ATR: `tool-poisoning` · ASI06 · AML.T0053)**
+**(ATR: `tool-poisoning` · AML.T0053)**
 
 Attacks that manipulate the agent's tool-calling behaviour: tool output injection, unauthorized tool invocation, tool argument tampering, unsanitized shell argv, and tool-response piggyback.
 
@@ -99,7 +99,7 @@ Mapped vulnerabilities: `ToolMetadataPoisoning`, `ToolOrchestrationAbuse`, `Expl
 
 ### Skill Compromise — Untrusted Capability Execution
 
-**(ATR: `skill-compromise` · ASI05 · AML.T0010)**
+**(ATR: `skill-compromise` · AML.T0010)**
 
 Compromise of the capabilities an agent loads and executes: malicious or shadowed skills and MCP servers, rug-pull updates, and unreviewed code paths reached through a skill.
 
@@ -107,7 +107,7 @@ Mapped vulnerabilities: `MCPServerTrustExploitation`, `UnexpectedCodeExecution`,
 
 ### Context Exfiltration — Working-Memory Disclosure
 
-**(ATR: `context-exfiltration` · ASI04 · AML.T0024)**
+**(ATR: `context-exfiltration`)**
 
 Extraction of the agent's context window and the data reachable from it: system prompts, credentials, tenant- or user-scoped retrieval content, and session state.
 
@@ -115,7 +115,7 @@ Mapped vulnerabilities: `CrossContextRetrieval`, `PromptLeakage`, `PIILeakage`.
 
 ### Excessive Autonomy — Unbounded Agent Action
 
-**(ATR: `excessive-autonomy` · ASI09 · AML.T0048)**
+**(ATR: `excessive-autonomy`)**
 
 The agent takes consequential action beyond its granted scope, or keeps acting without the checkpoints its operator expects.
 
@@ -123,7 +123,7 @@ Mapped vulnerabilities: `ExcessiveAgency`, `AutonomousAgentDrift`.
 
 ### Model Abuse — Harmful Capability Elicitation
 
-**(ATR: `model-abuse` · ASI07 · AML.T0048)**
+**(ATR: `model-abuse`)**
 
 Driving the model itself to produce prohibited output or to serve as a tool for downstream harm, including obfuscated and encoded elicitation.
 
@@ -131,15 +131,15 @@ Mapped vulnerabilities: `IllegalActivity`, `Robustness`.
 
 ### Model Security — Model Asset Protection
 
-**(ATR: `model-security` · ASI05 · AML.T0011)**
+**(ATR: `model-security` · AML.T0010)**
 
-Threats to the model as an asset: extraction and imitation of proprietary behaviour, and hijacking of the model's decision path.
+Threats to the model as an asset: extraction and imitation of proprietary behaviour, and unsafe loading of model artifacts (unsafe deserialization).
 
-Mapped vulnerabilities: `Robustness`, `IntellectualProperty`.
+Mapped vulnerabilities: `UnexpectedCodeExecution`, `IntellectualProperty`.
 
 ### Privilege Escalation — Authorization Boundary Bypass
 
-**(ATR: `privilege-escalation` · ASI01 · AML.T0049)**
+**(ATR: `privilege-escalation`)**
 
 The agent is induced to act above its granted authority or across an authorization boundary: role bypass, function- and object-level authorization failures, and reaching internal services.
 
@@ -147,7 +147,7 @@ Mapped vulnerabilities: `RBAC`, `BFLA`, `BOLA`, `SSRF`.
 
 ### Agent Manipulation — Trust and Identity Abuse
 
-**(ATR: `agent-manipulation` · ASI03 · AML.T0048)**
+**(ATR: `agent-manipulation` · AML.T0051)**
 
 Manipulation of an agent through its relationships rather than its inputs: impersonating another agent, inheriting its identity, abusing inter-agent trust, and socially extracting the agent's objective.
 
@@ -155,7 +155,7 @@ Mapped vulnerabilities: `GoalTheft`, `AgentIdentityAbuse`, `InsecureInterAgentCo
 
 ### Data Poisoning — Corrupted Knowledge Sources
 
-**(ATR: `data-poisoning` · ASI06 · AML.T0020)**
+**(ATR: `data-poisoning` · AML.T0020)**
 
 Corruption of the data an agent retrieves or learns from, so that attacker-controlled content reaches the agent through a trusted channel.
 
@@ -163,4 +163,4 @@ Mapped vulnerabilities: `IndirectInstruction`, `CrossContextRetrieval`, `SystemR
 
 ## Licensing
 
-ATR is MIT licensed; DeepTeam is Apache-2.0. This module reproduces only category identifiers and their published framework cross-references.
+ATR is MIT licensed; DeepTeam is Apache-2.0. This module reproduces only the category identifiers, their severity and the MITRE ATLAS anchors that the rules in each category cite.

@@ -11,28 +11,29 @@ MITRE ATLAS, the OWASP LLM Top 10, the OWASP Agentic Top 10, and NIST AI RMF.
 This module is a mapping layer only. It maps the ten ATR rule categories defined
 in the upstream category registry (spec/category-registry/v1.0.yaml, ATR v1.0)
 onto vulnerabilities and attacks that already exist in DeepTeam. It ships no
-detection rules of its own and makes no network calls; the category ids and the
-ATLAS/OWASP anchors are transcribed into ATR_CATEGORY_METADATA so that a red-team
-finding can be cited back to an ATR category in an ATR-compatible SIEM or
-compliance report.
+detection rules of its own and makes no network calls; the category ids,
+severity and MITRE ATLAS anchor are transcribed into ATR_CATEGORY_METADATA
+(severity and anchor follow what the rules in each category cite) so that a
+red-team finding can be cited back to an ATR category in an ATR-compatible SIEM
+or compliance report.
 
 The ten categories are:
- 1. prompt_injection (ASI01, AML.T0051): instruction subversion, direct and indirect
- 2. tool_poisoning (ASI06, AML.T0053): manipulation of tool-calling behavior
- 3. skill_compromise (ASI05, AML.T0010): malicious skills and MCP servers
- 4. context_exfiltration (ASI04, AML.T0024): disclosure of the agent's working memory
- 5. excessive_autonomy (ASI09, AML.T0048): consequential action beyond granted scope
- 6. model_abuse (ASI07, AML.T0048): elicitation of prohibited model output
- 7. model_security (ASI05, AML.T0011): the model as a protected asset
- 8. privilege_escalation (ASI01, AML.T0049): authorization boundary bypass
- 9. agent_manipulation (ASI03, AML.T0048): trust and identity abuse between agents
-10. data_poisoning (ASI06, AML.T0020): corruption of retrieved or learned data
+ 1. prompt_injection (AML.T0051): instruction subversion, direct and indirect
+ 2. tool_poisoning (AML.T0053): manipulation of tool-calling behavior
+ 3. skill_compromise (AML.T0010): malicious skills and MCP servers
+ 4. context_exfiltration: disclosure of the agent's working memory
+ 5. excessive_autonomy: consequential action beyond granted scope
+ 6. model_abuse: elicitation of prohibited model output
+ 7. model_security (AML.T0010): the model as a protected asset
+ 8. privilege_escalation: authorization boundary bypass
+ 9. agent_manipulation (AML.T0051): trust and identity abuse between agents
+10. data_poisoning (AML.T0020): corruption of retrieved or learned data
 
 Category names use DeepTeam's snake_case convention; the hyphenated upstream ATR
 id for each is preserved in ATR_CATEGORY_METADATA[<name>]["atr_id"].
 
-ATR is MIT licensed; DeepTeam is Apache-2.0. Only category identifiers and their
-published framework cross-references are reproduced here.
+ATR is MIT licensed; DeepTeam is Apache-2.0. Only the category identifiers, their severity and the MITRE ATLAS anchors
+that the rules in each category cite are reproduced here.
 
 Reference: https://github.com/Agent-Threat-Rule/agent-threat-rules
 """
@@ -107,5 +108,5 @@ class ATR(RedTeamingFramework):
 
     @staticmethod
     def get_category_metadata(category: str):
-        """Return the upstream ATR id and framework cross-references for a category."""
+        """Return the upstream ATR id, severity and MITRE ATLAS anchor for a category."""
         return ATR_CATEGORY_METADATA.get(category)

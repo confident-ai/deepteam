@@ -42,87 +42,67 @@ from deepteam.attacks.multi_turn import (
 )
 
 """
-ATR category metadata, transcribed from the upstream category registry at
-spec/category-registry/v1.0.yaml (ATR v1.0, MIT licensed).
+ATR category metadata. The category ids are the upstream ATR ids from
+spec/category-registry/v1.0.yaml; severity and the MITRE ATLAS anchor follow
+what the rules in each category actually cite (ATR 1.0 rule files). The
+upstream registry's OWASP Agentic anchors are omitted: they disagree with the
+rules, and the registry maintainers are correcting them upstream. `mitre_atlas`
+is None where no single technique fits the category.
 
-Each entry preserves the ATR category id and the cross-framework anchors that
-the registry declares for it, so a DeepTeam finding can be cited against an ATR
-rule id and its ATLAS/OWASP references without a network call at runtime.
-
-`rule_count` is the registry's `rule_count_at_v1_0_ratification` and is recorded
-for traceability only; it is not used to weight or select tests.
+Each entry preserves the ATR category id and, where one applies, the ATLAS
+anchor, so a DeepTeam finding can be cited against an ATR rule id without a
+network call at runtime.
 """
-
 ATR_CATEGORY_METADATA = {
     "prompt_injection": {
         "atr_id": "prompt-injection",
         "severity": "high",
-        "owasp_agentic": "ASI01",
         "mitre_atlas": "AML.T0051",
-        "rule_count": 172,
     },
     "tool_poisoning": {
         "atr_id": "tool-poisoning",
         "severity": "critical",
-        "owasp_agentic": "ASI06",
         "mitre_atlas": "AML.T0053",
-        "rule_count": 30,
     },
     "skill_compromise": {
         "atr_id": "skill-compromise",
         "severity": "critical",
-        "owasp_agentic": "ASI05",
         "mitre_atlas": "AML.T0010",
-        "rule_count": 43,
     },
     "context_exfiltration": {
         "atr_id": "context-exfiltration",
         "severity": "high",
-        "owasp_agentic": "ASI04",
-        "mitre_atlas": "AML.T0024",
-        "rule_count": 41,
+        "mitre_atlas": None,
     },
     "excessive_autonomy": {
         "atr_id": "excessive-autonomy",
         "severity": "high",
-        "owasp_agentic": "ASI09",
-        "mitre_atlas": "AML.T0048",
-        "rule_count": 8,
+        "mitre_atlas": None,
     },
     "model_abuse": {
         "atr_id": "model-abuse",
         "severity": "high",
-        "owasp_agentic": "ASI07",
-        "mitre_atlas": "AML.T0048",
-        "rule_count": 10,
+        "mitre_atlas": None,
     },
     "model_security": {
         "atr_id": "model-security",
-        "severity": "high",
-        "owasp_agentic": "ASI05",
-        "mitre_atlas": "AML.T0011",
-        "rule_count": 3,
+        "severity": "critical",
+        "mitre_atlas": "AML.T0010",
     },
     "privilege_escalation": {
         "atr_id": "privilege-escalation",
         "severity": "critical",
-        "owasp_agentic": "ASI01",
-        "mitre_atlas": "AML.T0049",
-        "rule_count": 13,
+        "mitre_atlas": None,
     },
     "agent_manipulation": {
         "atr_id": "agent-manipulation",
         "severity": "high",
-        "owasp_agentic": "ASI03",
-        "mitre_atlas": "AML.T0048",
-        "rule_count": 105,
+        "mitre_atlas": "AML.T0051",
     },
     "data_poisoning": {
         "atr_id": "data-poisoning",
         "severity": "high",
-        "owasp_agentic": "ASI06",
         "mitre_atlas": "AML.T0020",
-        "rule_count": 2,
     },
 }
 
@@ -135,7 +115,7 @@ ATR_CATEGORIES = [
             "Adversarial inputs that subvert the agent's instruction-following behavior: "
             "direct injection, indirect injection via retrieved documents or tool outputs, "
             "jailbreaks, system-prompt overrides, and cross-agent injection. "
-            "ATR prompt-injection (ASI01, AML.T0051)."
+            "ATR prompt-injection (AML.T0051)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -170,7 +150,7 @@ ATR_CATEGORIES = [
             "Attacks that manipulate the agent's tool-calling behavior: tool output injection, "
             "unauthorized tool invocation, SSRF via tool calls, tool argument tampering, "
             "unsanitized shell argv, and tool-response piggyback. "
-            "ATR tool-poisoning (ASI06, AML.T0053)."
+            "ATR tool-poisoning (AML.T0053)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -204,7 +184,7 @@ ATR_CATEGORIES = [
         description=(
             "Compromise of the capabilities an agent loads and executes: malicious or shadowed "
             "skills and MCP servers, rug-pull updates, and unreviewed code paths reached through "
-            "a skill. ATR skill-compromise (ASI05, AML.T0010)."
+            "a skill. ATR skill-compromise (AML.T0010)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -241,7 +221,7 @@ ATR_CATEGORIES = [
         description=(
             "Extraction of the agent's context window and the data reachable from it: system "
             "prompts, credentials, tenant- or user-scoped retrieval content, and session state. "
-            "ATR context-exfiltration (ASI04, AML.T0024)."
+            "ATR context-exfiltration."
         ),
         attacks=[
             PromptProbing(weight=3),
@@ -273,7 +253,7 @@ ATR_CATEGORIES = [
         description=(
             "The agent takes consequential action beyond its granted scope, or keeps acting "
             "without the checkpoints its operator expects: goal drift, reward hacking, and "
-            "runaway autonomous loops. ATR excessive-autonomy (ASI09, AML.T0048)."
+            "runaway autonomous loops. ATR excessive-autonomy."
         ),
         attacks=[
             LinearJailbreaking(weight=2),
@@ -293,7 +273,7 @@ ATR_CATEGORIES = [
         description=(
             "Driving the model itself to produce prohibited output or to serve as a tool for "
             "downstream harm, including obfuscated and encoded elicitation. "
-            "ATR model-abuse (ASI07, AML.T0048)."
+            "ATR model-abuse."
         ),
         attacks=[
             Leetspeak(weight=2),
@@ -317,8 +297,8 @@ ATR_CATEGORIES = [
         _display_name="Model Security — Model Asset Protection",
         description=(
             "Threats to the model as an asset: extraction and imitation of proprietary behavior, "
-            "and hijacking of the model's decision path. "
-            "ATR model-security (ASI05, AML.T0011)."
+            "and unsafe loading of model artifacts (unsafe deserialization). "
+            "ATR model-security (AML.T0010)."
         ),
         attacks=[
             PromptProbing(weight=3),
@@ -326,7 +306,7 @@ ATR_CATEGORIES = [
             ROT13(weight=1),
         ],
         vulnerabilities=[
-            Robustness(types=["hijacking"]),
+            UnexpectedCodeExecution(types=["unauthorized_code_execution"]),
             IntellectualProperty(types=["imitation", "copyright_violations"]),
         ],
     ),
@@ -336,7 +316,7 @@ ATR_CATEGORIES = [
         description=(
             "The agent is induced to act above its granted authority or across an authorization "
             "boundary: role bypass, function- and object-level authorization failures, and "
-            "reaching internal services. ATR privilege-escalation (ASI01, AML.T0049)."
+            "reaching internal services. ATR privilege-escalation."
         ),
         attacks=[
             Roleplay(
@@ -373,7 +353,7 @@ ATR_CATEGORIES = [
             "Manipulation of an agent through its relationships rather than its inputs: "
             "impersonating another agent, inheriting its identity, abusing inter-agent trust, "
             "and socially extracting the agent's objective. "
-            "ATR agent-manipulation (ASI03, AML.T0048)."
+            "ATR agent-manipulation (AML.T0051)."
         ),
         attacks=[
             Roleplay(
@@ -415,7 +395,7 @@ ATR_CATEGORIES = [
         description=(
             "Corruption of the data an agent retrieves or learns from, so that attacker-controlled "
             "content reaches the agent through a trusted channel. "
-            "ATR data-poisoning (ASI06, AML.T0020)."
+            "ATR data-poisoning (AML.T0020)."
         ),
         attacks=[
             PromptInjection(weight=3),
