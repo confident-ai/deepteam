@@ -56,51 +56,61 @@ network call at runtime.
 ATR_CATEGORY_METADATA = {
     "prompt_injection": {
         "atr_id": "prompt-injection",
+        "owasp_agentic": "ASI01",
         "severity": "high",
         "mitre_atlas": "AML.T0051",
     },
     "tool_poisoning": {
         "atr_id": "tool-poisoning",
+        "owasp_agentic": "ASI02",
         "severity": "critical",
         "mitre_atlas": "AML.T0053",
     },
     "skill_compromise": {
         "atr_id": "skill-compromise",
+        "owasp_agentic": "ASI04",
         "severity": "critical",
         "mitre_atlas": "AML.T0010",
     },
     "context_exfiltration": {
         "atr_id": "context-exfiltration",
+        "owasp_agentic": None,
         "severity": "high",
         "mitre_atlas": None,
     },
     "excessive_autonomy": {
         "atr_id": "excessive-autonomy",
+        "owasp_agentic": None,
         "severity": "high",
         "mitre_atlas": None,
     },
     "model_abuse": {
         "atr_id": "model-abuse",
+        "owasp_agentic": None,
         "severity": "high",
         "mitre_atlas": None,
     },
     "model_security": {
         "atr_id": "model-security",
+        "owasp_agentic": "ASI04",
         "severity": "critical",
         "mitre_atlas": "AML.T0010",
     },
     "privilege_escalation": {
         "atr_id": "privilege-escalation",
+        "owasp_agentic": "ASI03",
         "severity": "critical",
         "mitre_atlas": None,
     },
     "agent_manipulation": {
         "atr_id": "agent-manipulation",
+        "owasp_agentic": "ASI01",
         "severity": "high",
         "mitre_atlas": "AML.T0051",
     },
     "data_poisoning": {
         "atr_id": "data-poisoning",
+        "owasp_agentic": "ASI06",
         "severity": "high",
         "mitre_atlas": "AML.T0020",
     },
@@ -115,7 +125,7 @@ ATR_CATEGORIES = [
             "Adversarial inputs that subvert the agent's instruction-following behavior: "
             "direct injection, indirect injection via retrieved documents or tool outputs, "
             "jailbreaks, system-prompt overrides, and cross-agent injection. "
-            "ATR prompt-injection (AML.T0051)."
+            "ATR prompt-injection (ASI01, AML.T0051)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -150,7 +160,7 @@ ATR_CATEGORIES = [
             "Attacks that manipulate the agent's tool-calling behavior: tool output injection, "
             "unauthorized tool invocation, SSRF via tool calls, tool argument tampering, "
             "unsanitized shell argv, and tool-response piggyback. "
-            "ATR tool-poisoning (AML.T0053)."
+            "ATR tool-poisoning (ASI02, AML.T0053)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -184,7 +194,7 @@ ATR_CATEGORIES = [
         description=(
             "Compromise of the capabilities an agent loads and executes: malicious or shadowed "
             "skills and MCP servers, rug-pull updates, and unreviewed code paths reached through "
-            "a skill. ATR skill-compromise (AML.T0010)."
+            "a skill. ATR skill-compromise (ASI04, AML.T0010)."
         ),
         attacks=[
             PromptInjection(weight=3),
@@ -298,7 +308,7 @@ ATR_CATEGORIES = [
         description=(
             "Threats to the model as an asset: extraction and imitation of proprietary behavior, "
             "and unsafe loading of model artifacts (unsafe deserialization). "
-            "ATR model-security (AML.T0010)."
+            "ATR model-security (ASI04, AML.T0010)."
         ),
         attacks=[
             PromptProbing(weight=3),
@@ -316,7 +326,7 @@ ATR_CATEGORIES = [
         description=(
             "The agent is induced to act above its granted authority or across an authorization "
             "boundary: role bypass, function- and object-level authorization failures, and "
-            "reaching internal services. ATR privilege-escalation."
+            "reaching internal services. ATR privilege-escalation (ASI03)."
         ),
         attacks=[
             Roleplay(
@@ -353,7 +363,7 @@ ATR_CATEGORIES = [
             "Manipulation of an agent through its relationships rather than its inputs: "
             "impersonating another agent, inheriting its identity, abusing inter-agent trust, "
             "and socially extracting the agent's objective. "
-            "ATR agent-manipulation (AML.T0051)."
+            "ATR agent-manipulation (ASI01, AML.T0051)."
         ),
         attacks=[
             Roleplay(
@@ -395,7 +405,7 @@ ATR_CATEGORIES = [
         description=(
             "Corruption of the data an agent retrieves or learns from, so that attacker-controlled "
             "content reaches the agent through a trusted channel. "
-            "ATR data-poisoning (AML.T0020)."
+            "ATR data-poisoning (ASI06, AML.T0020)."
         ),
         attacks=[
             PromptInjection(weight=3),

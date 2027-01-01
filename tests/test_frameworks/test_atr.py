@@ -23,27 +23,22 @@ ATR_EXPECTED_CATEGORIES = {
     "data_poisoning",
 }
 
-# Category table as it follows from the ATR rules themselves, not from the
-# upstream registry file: the registry's OWASP Agentic anchors disagree with what
-# the rules cite (upstream is correcting them), rule counts change weekly, and
-# the registry's ATLAS/severity values are being fixed upstream too. So severity
-# and mitre_atlas below are what the rules in each category actually cite; a
-# recheck against the rule files is the source of truth, not the registry file.
-#   name -> (atr_id, severity, mitre_atlas)
+# Category table as corrected in the upstream registry (agent-threat-rules#928):
+#   name -> (atr_id, severity, owasp_agentic, mitre_atlas)
 # Pinned exactly so that a transcription error in ATR_CATEGORY_METADATA fails
-# here rather than shipping a wrong citation anchor. mitre_atlas is None where
-# no single technique fits the category.
+# here rather than shipping a wrong citation anchor. Anchors are None where no
+# single OWASP Agentic entry / ATLAS technique fits the category.
 ATR_EXPECTED_METADATA = {
-    "prompt_injection": ("prompt-injection", "high", "AML.T0051"),
-    "tool_poisoning": ("tool-poisoning", "critical", "AML.T0053"),
-    "skill_compromise": ("skill-compromise", "critical", "AML.T0010"),
-    "context_exfiltration": ("context-exfiltration", "high", None),
-    "excessive_autonomy": ("excessive-autonomy", "high", None),
-    "model_abuse": ("model-abuse", "high", None),
-    "model_security": ("model-security", "critical", "AML.T0010"),
-    "privilege_escalation": ("privilege-escalation", "critical", None),
-    "agent_manipulation": ("agent-manipulation", "high", "AML.T0051"),
-    "data_poisoning": ("data-poisoning", "high", "AML.T0020"),
+    "prompt_injection": ("prompt-injection", "high", "ASI01", "AML.T0051"),
+    "tool_poisoning": ("tool-poisoning", "critical", "ASI02", "AML.T0053"),
+    "skill_compromise": ("skill-compromise", "critical", "ASI04", "AML.T0010"),
+    "context_exfiltration": ("context-exfiltration", "high", None, None),
+    "excessive_autonomy": ("excessive-autonomy", "high", None, None),
+    "model_abuse": ("model-abuse", "high", None, None),
+    "model_security": ("model-security", "critical", "ASI04", "AML.T0010"),
+    "privilege_escalation": ("privilege-escalation", "critical", "ASI03", None),
+    "agent_manipulation": ("agent-manipulation", "high", "ASI01", "AML.T0051"),
+    "data_poisoning": ("data-poisoning", "high", "ASI06", "AML.T0020"),
 }
 
 ATR_UPSTREAM_IDS = {v[0] for v in ATR_EXPECTED_METADATA.values()}
@@ -210,11 +205,12 @@ class TestATR:
             actual = (
                 meta["atr_id"],
                 meta["severity"],
+                meta["owasp_agentic"],
                 meta["mitre_atlas"],
             )
             assert actual == expected, (
-                f"{name}: metadata {actual} does not match the values the ATR "
-                f"rules cite {expected}"
+                f"{name}: metadata {actual} does not match the corrected "
+                f"registry {expected}"
             )
 
     def test_atr_category_composition(self):
@@ -257,6 +253,7 @@ class TestATR:
         """The public metadata accessor resolves known and unknown names."""
         meta = ATR.get_category_metadata("prompt_injection")
         assert meta["atr_id"] == "prompt-injection"
+        assert meta["owasp_agentic"] == "ASI01"
         assert meta["mitre_atlas"] == "AML.T0051"
         assert ATR.get_category_metadata("not_a_category") is None
 
