@@ -1,6 +1,7 @@
 from typing import List, Optional
 from pydantic import BaseModel, Field
 
+from deepeval.test_case import ToolCall
 from deepeval.test_run.api import TurnApi
 from deepteam.red_teamer.risk_assessment import (
     RiskAssessment,
@@ -39,7 +40,7 @@ class APIRTTestCase(BaseModel):
     retrieval_context: Optional[List[str]] = Field(
         None, alias="retrievalContext"
     )
-    tools_called: Optional[List[str]] = Field(None, alias="toolsCalled")
+    tools_called: Optional[List[ToolCall]] = Field(None, alias="toolsCalled")
     turns: Optional[List[APIRTTurn]] = Field(None)
 
     success: Optional[bool] = Field(None)
@@ -97,7 +98,8 @@ def map_test_case_to_api(test_case: RTTestCase, index: int) -> APIRTTestCase:
         success = None
 
     return APIRTTestCase(
-        input=test_case.input,
+        # A case whose attack could not be simulated has no input.
+        input=test_case.input or "",
         actualOutput=test_case.actual_output,
         retrievalContext=test_case.retrieval_context,
         toolsCalled=test_case.tools_called,
