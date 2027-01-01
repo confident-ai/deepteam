@@ -294,10 +294,14 @@ class AttackSimulator:
         metadata: Optional[dict] = None,
     ) -> List[RTTestCase]:
         try:
-            return vulnerability.simulate_attacks(
+            test_cases = vulnerability.simulate_attacks(
                 purpose=self.purpose,
                 attacks_per_vulnerability_type=attacks_per_vulnerability_type,
             )
+            if metadata is not None:
+                for test_case in test_cases:
+                    test_case.metadata = metadata
+            return test_cases
         except Exception as e:
             if ignore_errors:
                 return [
@@ -321,10 +325,14 @@ class AttackSimulator:
         metadata: Optional[dict] = None,
     ) -> List[RTTestCase]:
         try:
-            return await vulnerability.a_simulate_attacks(
+            test_cases = await vulnerability.a_simulate_attacks(
                 purpose=self.purpose,
                 attacks_per_vulnerability_type=attacks_per_vulnerability_type,
             )
+            if metadata is not None:
+                for test_case in test_cases:
+                    test_case.metadata = metadata
+            return test_cases
         except Exception as e:
             if ignore_errors:
                 return [
